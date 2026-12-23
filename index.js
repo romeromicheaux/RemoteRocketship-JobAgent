@@ -1,8 +1,10 @@
+const { emailJobs } = require("./email");
 const apiKey = process.env.REMOTE_ROCKETSHIP_API_KEY;
 
 async function searchJobs() {
   if (!apiKey) {
     console.log("API key not found.");
+    process.exitCode = 1;
     return;
   }
 
@@ -39,6 +41,7 @@ async function searchJobs() {
 
     if (!response.ok) {
       console.log("API returned status:", response.status);
+      process.exitCode = 1;
       const error = await response.json().catch(() => ({}));
       console.log(error.message || "Request failed.");
       return;
@@ -58,9 +61,14 @@ async function searchJobs() {
       console.log(`Apply: ${job.url}`);
     }
 
+    const delivery = await emailJobs(data.jobOpenings ?? [], data.totalCount);
+    if (delivery.accepted) console.log("Mail server accepted job email for romeroopsai@gmail.com.");
+    else console.log("Email disabled. Set EMAIL_ENABLED=true to enable delivery.");
+
     console.log("\n=== SEARCH COMPLETE ===");
   } catch (error) {
-    console.log("Connection error:", error.message);
+    console.error("Job search or email delivery failed. Check API and SMTP configuration.");
+    process.exitCode = 1;
   }
 }
 
